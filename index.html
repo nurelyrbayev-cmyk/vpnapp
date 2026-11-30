@@ -30,8 +30,6 @@
         .btn-primary:active { background-color: var(--accent-dark); transform: scale(0.98); }
         .btn-secondary { background-color: var(--card); color: white; border: 1px solid var(--gray); }
         .btn-secondary:active { background-color: #334155; }
-        .btn-red { background-color: var(--red); }
-        .btn-red:active { background-color: #dc2626; transform: scale(0.98); }
         .btn-app { justify-content: flex-start; padding: 20px; border: 1px solid var(--gray); background: var(--card); text-align: left; }
         .btn-app.selected { border-color: var(--accent); background: rgba(34, 197, 94, 0.1); }
         .btn-app .app-icon { width: 40px; height: 40px; margin-right: 15px; border-radius: 10px; background: #fff; display: flex; align-items: center; justify-content: center; font-size: 24px; flex-shrink: 0; }
@@ -77,12 +75,12 @@
         <div class="header"><h2 id="activation-title">Активация</h2><p class="hint" id="activation-desc">Нажмите кнопку ниже</p></div>
         <div class="shield-container" style="width: 100px; height: 100px; margin-bottom: 20px;"><div class="shield" style="font-size: 40px;">⚡</div></div>
 
-        <!-- Блок для Happ -->
+        <!-- Блок для Happ (ДВЕ КНОПКИ) -->
         <div id="happ-block" style="display: none; width: 100%;">
             <button id="happ-btn" class="btn btn-primary" onclick="openHappDeepLink()">🚀 Активировать в Happ</button>
             <button class="btn btn-secondary" onclick="copySubLink()">📋 Скопировать вручную</button>
             <p class="hint" id="happ-hint">
-                Если Happ не открылся автоматически — нажмите «Скопировать вручную» и вставьте ссылку в Happ через «+» → «Импорт из буфера».
+                Если Happ не открылся автоматически — нажмите «Скопировать вручную» и вставьте ссылку через «+» → «Импорт из буфера».
             </p>
             <button class="btn btn-secondary" onclick="openHappStore()">📲 Скачать Happ</button>
         </div>
@@ -173,45 +171,38 @@
             nextScreen(3);
         }
 
-        // 🔥 БЕЗОПАСНОЕ ОТКРЫТИЕ HAPP С ПОМОЩЬЮ INTENT (ANDROID)
+        // 🚀 МАКСИМАЛЬНО НАДЕЖНЫЙ ЗАПУСК HAPP (ОБХОД ОШИБКИ УТКИ)
         function openHappDeepLink() {
             if (!subUrl && !uuid) { toast('Ссылка не найдена', true); return; }
 
             const vlessLink = buildVlessLink();
+            const happUrl = 'happ://add/' + encodeURIComponent(vlessLink);
+
+            // 1. Копируем ссылку на случай, если переход не удастся
             try { navigator.clipboard.writeText(vlessLink).catch(() => {}); } catch (e) {}
 
-            if (isIOS()) {
-                // Для iOS пробуем прямой переход
-                if (tg && tg.openLink) {
-                    tg.openLink('happ://add/' + encodeURIComponent(vlessLink), { try_instant_view: false });
-                } else {
-                    window.location.href = 'happ://add/' + encodeURIComponent(vlessLink);
-                }
-            } else {
-                // Для Android используем intent:// (обходит ошибку ERR_UNKNOWN_URL_SCHEME)
-                const intentUrl = 'intent://add/' + encodeURIComponent(vlessLink) +
-                    '#Intent;scheme=happ;package=com.happproxy;' +
-                    'S.browser_fallback_url=' + encodeURIComponent('https://play.google.com/store/apps/details?id=com.happproxy') +
-                    ';end';
+            // 2. ТРЮК: Создаем невидимый iframe для перехода (обходит ошибку Android WebView)
+            const iframe = document.createElement('iframe');
+            iframe.style.display = 'none';
+            iframe.src = happUrl;
+            document.body.appendChild(iframe);
 
-                // Пытаемся открыть через location.href
-                window.location.href = intentUrl;
+            // 3. Убираем iframe через секунду (чтобы не засорять страницу)
+            setTimeout(() => { document.body.removeChild(iframe); }, 1000);
+
+            // 4. Если это iOS, пробуем через openLink
+            if (isIOS() && tg && tg.openLink) {
+                tg.openLink(happUrl);
             }
 
-            // Страховка: если через 2.5 секунды ничего не произошло, показываем подсказку
-            setTimeout(() => {
-                const hint = document.getElementById('happ-hint');
-                if (hint) {
-                    hint.innerHTML = '<b style="color:var(--accent)">✅ Ссылка скопирована!</b><br>Если Happ не открылся сам — откройте его и нажмите «+» → «Импорт из буфера обмена».';
-                }
-                if (tg && tg.showPopup) {
-                    tg.showPopup({
-                        title: '✅ Ссылка в буфере!',
-                        message: 'Если приложение Happ не открылось автоматически, просто перейдите в него вручную и выберите «Импорт из буфера обмена».',
-                        buttons: [{ type: 'ok' }]
-                    });
-                }
-            }, 2500);
+            // 5. Меняем интерфейс
+            const btn = document.getElementById('happ-btn');
+            btn.innerText = '✅ Ссылка в буфере';
+            btn.style.background = '#334155';
+            btn.disabled = true;
+
+            const hint = document.getElementById('happ-hint');
+            hint.innerHTML = '<b style="color:var(--accent)">Готово!</b><br>Если Happ не открылся, открой его вручную и нажми <b>«+» -> «Импорт из буфера»</b>.';
         }
 
         async function copySubLink() {
