@@ -39,23 +39,23 @@
         .btn-app .app-desc { font-size: 12px; color: var(--gray); margin-top: 2px; }
         .footer { margin-top: auto; color: var(--gray); font-size: 12px; text-align: center; padding: 20px 0; }
         .sub-link-box { width: 100%; background: #0f172a; padding: 12px; border-radius: 8px; font-size: 12px; color: #7dd3fc; word-break: break-all; margin-bottom: 15px; border: 1px dashed #334155; font-family: monospace; line-height: 1.5; }
-        .divider { width: 100%; height: 1px; background: #334155; margin: 10px 0 20px; }
         .hint { color: var(--gray); font-size: 12px; text-align: center; margin-top: 10px; line-height: 1.5; }
         .toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(100px); background: var(--accent); color: white; padding: 14px 24px; border-radius: 12px; font-weight: 600; font-size: 14px; transition: transform 0.3s; z-index: 9999; box-shadow: 0 8px 24px rgba(0,0,0,0.4); }
         .toast.show { transform: translateX(-50%) translateY(0); }
+        .big-icon { font-size: 80px; margin-bottom: 20px; }
     </style>
 </head>
 <body>
 
     <!-- ЭКРАН 1: Статус -->
     <div class="screen active" id="screen1">
-        <div class="header"><h2 id="status-title"><span class="status-dot"></span>Подписка активна</h2></div>
-        <div class="shield-container" id="shield-box"><div class="shield">🛡️</div></div>
+        <div class="header"><h2><span class="status-dot"></span>Подписка активна</h2></div>
+        <div class="shield-container"><div class="shield">🛡️</div></div>
         <div class="info-card">
             <div class="info-row"><span class="label">📅 Действует до:</span><span class="value" id="expiryDate">Загрузка...</span></div>
             <div class="info-row"><span class="label">📱 Устройств:</span><span class="value">3 из 3</span></div>
         </div>
-        <button class="btn btn-primary" id="btn-setup" onclick="nextScreen(2)">Настроить VPN</button>
+        <button class="btn btn-primary" onclick="nextScreen(2)">Настроить VPN</button>
         <button class="btn btn-secondary" onclick="copySubLink()">📋 Скопировать ссылку</button>
         <button class="btn btn-secondary" onclick="closeApp()">⬅️ Вернуться в бот</button>
     </div>
@@ -77,13 +77,17 @@
     <div class="screen" id="screen3">
         <div class="header"><h2 id="activation-title">Активация</h2><p class="hint" id="activation-desc">Нажмите кнопку ниже</p></div>
         <div class="shield-container" style="width: 100px; height: 100px; margin-bottom: 20px;"><div class="shield" style="font-size: 40px;">⚡</div></div>
+
         <!-- Блок для Happ -->
         <div id="happ-block" style="display: none; width: 100%;">
-            <button id="happ-btn" class="btn btn-primary" onclick="openHappDeepLink()">🚀 Открыть в Happ</button>
-            <button class="btn btn-secondary" onclick="copySubLink()">📋 Скопировать ссылку</button>
-            <p class="hint">Если Happ не открылся — скопируйте ссылку и вставьте в Happ вручную</p>
+            <button id="happ-btn" class="btn btn-primary" onclick="openHappDeepLink()">🚀 Активировать в Happ</button>
+            <button class="btn btn-secondary" onclick="copySubLink()">📋 Скопировать вручную</button>
+            <p class="hint" id="happ-hint">
+                Если Happ не открылся автоматически — нажмите «Скопировать вручную» и вставьте ссылку в Happ через «+» → «Импорт из буфера».
+            </p>
             <button class="btn btn-secondary" onclick="openHappStore()">📲 Скачать Happ</button>
         </div>
+
         <!-- Блок для v2rayNG -->
         <div id="v2ray-block" style="display: none; width: 100%;">
             <div class="sub-link-box" id="sub-link"></div>
@@ -91,6 +95,7 @@
             <button class="btn btn-secondary" onclick="openV2RayStore()">📲 Скачать v2rayNG</button>
             <p class="hint">Откройте v2rayNG → «+» → «Импорт из буфера обмена»</p>
         </div>
+
         <button class="btn btn-secondary" onclick="nextScreen(2)" style="margin-top: 20px;">⬅️ Назад</button>
     </div>
 
@@ -106,6 +111,14 @@
     <div class="footer">KausVPN © 2024</div>
 
     <script>
+        // ============ КОНСТАНТЫ ПАНЕЛИ (для сборки vless://) ============
+        const WORK_DOMAIN = 'f424a4db.pl18.h1clayd.shop';
+        const WORK_PORT = '443';
+        const WORK_PBK = 'BiEazj6qSN2l0mEOX43_9iHaAlGfKX9pQ8acyMazeic';
+        const WORK_SID = '66d429bb2859c069';
+        const WORK_SPX = '7b364bed1b7afb6';
+        const CONFIG_NAME = 'KausVPN';
+
         const tg = window.Telegram?.WebApp;
         if (tg) { tg.expand(); tg.ready(); tg.setHeaderColor('#0f172a'); tg.setBackgroundColor('#0f172a'); }
 
@@ -113,7 +126,18 @@
         const subUrl = decodeURIComponent(params.get('sub') || '');
         const expiry = params.get('exp') || '';
         const auto = params.get('auto') || '0';
+        const uuid = params.get('uuid') || '';
         let selectedApp = null;
+
+        // ============ СБОРКА vless:// С НАЗВАНИЕМ KausVPN ============
+        function buildVlessLink() {
+            if (!uuid) return subUrl; // fallback на sub-ссылку
+            return `vless://${uuid}@${WORK_DOMAIN}:${WORK_PORT}` +
+                   `?type=tcp&security=reality&pbk=${WORK_PBK}` +
+                   `&fp=chrome&sni=${WORK_DOMAIN}&sid=${WORK_SID}` +
+                   `&spx=${WORK_SPX}&flow=xtls-rprx-vision` +
+                   `#${CONFIG_NAME}`;
+        }
 
         function showScreen(id) {
             document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
@@ -138,8 +162,8 @@
         function goToActivation() {
             if (!selectedApp) return;
             if (selectedApp === 'happ') {
-                document.getElementById('activation-title').innerText = 'Подключение через Happ';
-                document.getElementById('activation-desc').innerText = 'Нажмите кнопку, чтобы импортировать ключ';
+                document.getElementById('activation-title').innerText = 'Активация в Happ';
+                document.getElementById('activation-desc').innerText = 'Нажмите кнопку — конфиг добавится сам';
                 document.getElementById('happ-block').style.display = 'block';
                 document.getElementById('v2ray-block').style.display = 'none';
             } else {
@@ -152,56 +176,68 @@
             nextScreen(3);
         }
 
-        // 🔥 ОТКРЫТИЕ HAPP ЧЕРЕЗ INTENT (Android) + АВТО-КОПИРОВАНИЕ
+        // ============ 🚀 АВТО-АКТИВАЦИЯ В HAPP ============
         function openHappDeepLink() {
-            if (!subUrl) { toast('Ссылка не найдена', true); return; }
+            if (!subUrl && !uuid) { toast('Ссылка не найдена', true); return; }
 
-            // 1. СРАЗУ КОПИРУЕМ ССЫЛКУ В БУФЕР (страховка)
-            try { navigator.clipboard.writeText(subUrl).catch(() => {}); } catch (e) {}
+            // Собираем vless:// ссылку с #KausVPN
+            const vlessLink = buildVlessLink();
+            const encodedLink = encodeURIComponent(vlessLink);
 
-            // 2. ПРОБУЕМ ОТКРЫТЬ ПРИЛОЖЕНИЕ
+            // Копируем в буфер на случай, если Happ не откроется
+            try { navigator.clipboard.writeText(vlessLink).catch(() => {}); } catch (e) {}
+
             if (isIOS()) {
-                // iOS — прямая ссылка работает
-                window.location.href = 'happ://add/' + encodeURIComponent(subUrl);
+                // iOS — открываем напрямую
+                window.location.href = 'happ://add/' + encodedLink;
             } else {
-                // Android — используем intent:// (обход блокировки Telegram)
-                const intentUrl = 'intent://add/' + encodeURIComponent(subUrl) + '#Intent;scheme=happ;package=com.happproxy;end';
+                // Android — через intent:// (обход блокировки Telegram)
+                const intentUrl = 'intent://add/' + encodedLink +
+                    '#Intent;scheme=happ;package=com.happproxy;' +
+                    'S.browser_fallback_url=' + encodeURIComponent('https://play.google.com/store/apps/details?id=com.happproxy') +
+                    ';end';
+
                 try {
                     window.location.href = intentUrl;
                 } catch (e) {
-                    // Fallback: обычная схема
-                    window.location.href = 'happ://add/' + encodeURIComponent(subUrl);
+                    // Fallback: прямая схема
+                    window.location.href = 'happ://add/' + encodedLink;
                 }
             }
 
-            // 3. ЕСЛИ НЕ ОТКРЫЛОСЬ — ПОКАЗЫВАЕМ ПОДСКАЗКУ
+            // Через 2.5 секунды — если не открылось, показать подсказку
             setTimeout(() => {
+                const hint = document.getElementById('happ-hint');
+                if (hint) {
+                    hint.innerHTML = '<b style="color:var(--accent)">✅ Ссылка скопирована!</b><br>Откройте Happ → «+» → «Импорт из буфера обмена» → появится конфиг <b>KausVPN</b> → нажмите Connect.';
+                }
                 if (tg && tg.showPopup) {
                     tg.showPopup({
-                        title: '📋 Ссылка скопирована!',
-                        message: 'Если Happ не открылся автоматически — откройте его вручную и нажмите «Импорт из буфера обмена».',
+                        title: '✅ Готово!',
+                        message: 'Если Happ не открылся — ссылка уже в буфере. Открой Happ → «+» → «Импорт из буфера» → KausVPN → Connect.',
                         buttons: [{ type: 'ok' }]
                     });
-                } else {
-                    toast('Ссылка в буфере. Открой Happ → «Импорт из буфера»', true);
                 }
-            }, 2000);
+            }, 2500);
         }
 
+        // ============ КОПИРОВАНИЕ ============
         async function copySubLink() {
-            if (!subUrl) { toast('Ссылка не найдена', true); return; }
+            const linkToCopy = (selectedApp === 'happ' && uuid) ? buildVlessLink() : subUrl;
+            if (!linkToCopy) { toast('Ссылка не найдена', true); return; }
             try {
-                await navigator.clipboard.writeText(subUrl);
+                await navigator.clipboard.writeText(linkToCopy);
                 toast('✅ Ссылка скопирована');
             } catch (e) {
                 const ta = document.createElement('textarea');
-                ta.value = subUrl; ta.style.position = 'fixed'; ta.style.opacity = '0';
+                ta.value = linkToCopy; ta.style.position = 'fixed'; ta.style.opacity = '0';
                 document.body.appendChild(ta); ta.select();
                 try { document.execCommand('copy'); toast('✅ Скопировано'); } catch { toast('Не удалось', true); }
                 ta.remove();
             }
         }
 
+        // ============ ПРОЧЕЕ ============
         function isIOS() { return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
         function openLink(url) { if (tg && tg.openLink) tg.openLink(url); else window.open(url, '_blank'); }
         function openHappStore() { const url = isIOS() ? 'https://apps.apple.com/app/happ-proxy-utility/id6504287215' : 'https://play.google.com/store/apps/details?id=com.happproxy'; openLink(url); }
@@ -219,7 +255,7 @@
         }
 
         function init() {
-            if (!subUrl) { showScreen('screen-no-sub'); return; }
+            if (!subUrl && !uuid) { showScreen('screen-no-sub'); return; }
             document.getElementById('expiryDate').innerText = expiry || 'Неизвестно';
             document.getElementById('sub-link').innerText = subUrl;
             if (auto === '1') {
