@@ -173,23 +173,32 @@
             nextScreen(3);
         }
 
-        // 🔥 БЕЗОПАСНОЕ ОТКРЫТИЕ HAPP (БЕЗ ОШИБКИ ERR_UNKNOWN_URL_SCHEME)
+        // 🔥 БЕЗОПАСНОЕ ОТКРЫТИЕ HAPP С ПОМОЩЬЮ INTENT (ANDROID)
         function openHappDeepLink() {
             if (!subUrl && !uuid) { toast('Ссылка не найдена', true); return; }
 
             const vlessLink = buildVlessLink();
-            // Сразу копируем в буфер
             try { navigator.clipboard.writeText(vlessLink).catch(() => {}); } catch (e) {}
 
-            // Открываем ТОЛЬКО через tg.openLink (это не вызывает ошибку!)
-            if (tg && tg.openLink) {
-                tg.openLink('happ://add/' + encodeURIComponent(vlessLink), { try_instant_view: false });
+            if (isIOS()) {
+                // Для iOS пробуем прямой переход
+                if (tg && tg.openLink) {
+                    tg.openLink('happ://add/' + encodeURIComponent(vlessLink), { try_instant_view: false });
+                } else {
+                    window.location.href = 'happ://add/' + encodeURIComponent(vlessLink);
+                }
             } else {
-                // Для обычного браузера
-                window.open('happ://add/' + encodeURIComponent(vlessLink), '_blank');
+                // Для Android используем intent:// (обходит ошибку ERR_UNKNOWN_URL_SCHEME)
+                const intentUrl = 'intent://add/' + encodeURIComponent(vlessLink) +
+                    '#Intent;scheme=happ;package=com.happproxy;' +
+                    'S.browser_fallback_url=' + encodeURIComponent('https://play.google.com/store/apps/details?id=com.happproxy') +
+                    ';end';
+
+                // Пытаемся открыть через location.href
+                window.location.href = intentUrl;
             }
 
-            // Через 2 секунды показываем подсказку
+            // Страховка: если через 2.5 секунды ничего не произошло, показываем подсказку
             setTimeout(() => {
                 const hint = document.getElementById('happ-hint');
                 if (hint) {
@@ -202,7 +211,7 @@
                         buttons: [{ type: 'ok' }]
                     });
                 }
-            }, 2000);
+            }, 2500);
         }
 
         async function copySubLink() {
