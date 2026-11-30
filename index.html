@@ -108,13 +108,6 @@
     <div class="footer">KausVPN © 2024</div>
 
     <script>
-        const WORK_DOMAIN = 'f424a4db.pl18.h1clayd.shop';
-        const WORK_PORT = '443';
-        const WORK_PBK = 'BiEazj6qSN2l0mEOX43_9iHaAlGfKX9pQ8acyMazeic';
-        const WORK_SID = '66d429bb2859c069';
-        const WORK_SPX = '7b364bed1b7afb6';
-        const CONFIG_NAME = 'KausVPN';
-
         const tg = window.Telegram?.WebApp;
         if (tg) { tg.expand(); tg.ready(); tg.setHeaderColor('#0f172a'); tg.setBackgroundColor('#0f172a'); }
 
@@ -122,17 +115,7 @@
         const subUrl = decodeURIComponent(params.get('sub') || '');
         const expiry = params.get('exp') || '';
         const auto = params.get('auto') || '0';
-        const uuid = params.get('uuid') || '';
         let selectedApp = null;
-
-        function buildVlessLink() {
-            if (!uuid) return subUrl;
-            return `vless://${uuid}@${WORK_DOMAIN}:${WORK_PORT}` +
-                   `?type=tcp&security=reality&pbk=${WORK_PBK}` +
-                   `&fp=chrome&sni=${WORK_DOMAIN}&sid=${WORK_SID}` +
-                   `&spx=${WORK_SPX}&flow=xtls-rprx-vision` +
-                   `#${CONFIG_NAME}`;
-        }
 
         function showScreen(id) {
             document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
@@ -141,7 +124,7 @@
         }
 
         function nextScreen(num) {
-            if (num === 1 && !subUrl && !uuid) { showScreen('screen-no-sub'); return; }
+            if (num === 1 && !subUrl) { showScreen('screen-no-sub'); return; }
             showScreen('screen' + num);
         }
 
@@ -166,36 +149,29 @@
                 document.getElementById('activation-desc').innerText = 'Скопируйте ссылку и вставьте в приложение';
                 document.getElementById('happ-block').style.display = 'none';
                 document.getElementById('v2ray-block').style.display = 'block';
-                document.getElementById('sub-link').innerText = subUrl || buildVlessLink();
+                document.getElementById('sub-link').innerText = subUrl;
             }
             nextScreen(3);
         }
 
-        // 🚀 МАКСИМАЛЬНО НАДЕЖНЫЙ ЗАПУСК HAPP (ОБХОД ОШИБКИ УТКИ)
+        // 🚀 ОТКРЫТИЕ HAPP ЧЕРЕЗ SUB-ССЫЛКУ (БЕЗ ОШИБОК VLESS)
         function openHappDeepLink() {
-            if (!subUrl && !uuid) { toast('Ссылка не найдена', true); return; }
+            if (!subUrl) { toast('Ссылка не найдена', true); return; }
 
-            const vlessLink = buildVlessLink();
-            const happUrl = 'happ://add/' + encodeURIComponent(vlessLink);
+            // Happ отлично понимает Sub-ссылки, поэтому мы передаем её
+            const happUrl = 'happ://add/' + encodeURIComponent(subUrl);
 
-            // 1. Копируем ссылку на случай, если переход не удастся
-            try { navigator.clipboard.writeText(vlessLink).catch(() => {}); } catch (e) {}
+            // 1. Сразу копируем в буфер (страховка)
+            try { navigator.clipboard.writeText(subUrl).catch(() => {}); } catch (e) {}
 
-            // 2. ТРЮК: Создаем невидимый iframe для перехода (обходит ошибку Android WebView)
+            // 2. Пытаемся открыть через невидимый iframe (обход ошибки Android)
             const iframe = document.createElement('iframe');
             iframe.style.display = 'none';
             iframe.src = happUrl;
             document.body.appendChild(iframe);
-
-            // 3. Убираем iframe через секунду (чтобы не засорять страницу)
             setTimeout(() => { document.body.removeChild(iframe); }, 1000);
 
-            // 4. Если это iOS, пробуем через openLink
-            if (isIOS() && tg && tg.openLink) {
-                tg.openLink(happUrl);
-            }
-
-            // 5. Меняем интерфейс
+            // 3. Меняем интерфейс
             const btn = document.getElementById('happ-btn');
             btn.innerText = '✅ Ссылка в буфере';
             btn.style.background = '#334155';
@@ -206,14 +182,13 @@
         }
 
         async function copySubLink() {
-            const linkToCopy = (selectedApp === 'happ' && uuid) ? buildVlessLink() : (subUrl || buildVlessLink());
-            if (!linkToCopy) { toast('Ссылка не найдена', true); return; }
+            if (!subUrl) { toast('Ссылка не найдена', true); return; }
             try {
-                await navigator.clipboard.writeText(linkToCopy);
+                await navigator.clipboard.writeText(subUrl);
                 toast('✅ Ссылка скопирована');
             } catch (e) {
                 const ta = document.createElement('textarea');
-                ta.value = linkToCopy; ta.style.position = 'fixed'; ta.style.opacity = '0';
+                ta.value = subUrl; ta.style.position = 'fixed'; ta.style.opacity = '0';
                 document.body.appendChild(ta); ta.select();
                 try { document.execCommand('copy'); toast('✅ Скопировано'); } catch { toast('Не удалось', true); }
                 ta.remove();
@@ -237,9 +212,9 @@
         }
 
         function init() {
-            if (!subUrl && !uuid) { showScreen('screen-no-sub'); return; }
+            if (!subUrl) { showScreen('screen-no-sub'); return; }
             document.getElementById('expiryDate').innerText = expiry || 'Неизвестно';
-            document.getElementById('sub-link').innerText = subUrl || buildVlessLink();
+            document.getElementById('sub-link').innerText = subUrl;
             if (auto === '1') {
                 setTimeout(() => {
                     if (tg && tg.showPopup) {
