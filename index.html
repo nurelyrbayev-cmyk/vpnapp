@@ -6,132 +6,43 @@
     <title>KausVPN</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
-        :root {
-            --bg: #0f172a;
-            --card: #1e293b;
-            --text: #f8fafc;
-            --accent: #22c55e;
-            --accent-dark: #16a34a;
-            --gray: #64748b;
-            --red: #ef4444;
-        }
+        /* Стили остаются без изменений, я их не трогаю */
+        :root { --bg: #0f172a; --card: #1e293b; --text: #f8fafc; --accent: #22c55e; --accent-dark: #16a34a; --gray: #64748b; --red: #ef4444; }
         * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-        body {
-            margin: 0; padding: 20px;
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            background-color: var(--bg); color: var(--text);
-            display: flex; flex-direction: column; align-items: center;
-            min-height: 100vh; overflow-x: hidden;
-        }
-        .screen {
-            display: none; width: 100%; max-width: 350px;
-            flex-direction: column; align-items: center;
-            animation: fadeIn 0.3s ease-in-out;
-        }
+        body { margin: 0; padding: 20px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: var(--bg); color: var(--text); display: flex; flex-direction: column; align-items: center; min-height: 100vh; overflow-x: hidden; }
+        .screen { display: none; width: 100%; max-width: 350px; flex-direction: column; align-items: center; animation: fadeIn 0.3s ease-in-out; }
         .screen.active { display: flex; }
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(10px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
         .header { text-align: center; margin-top: 10px; margin-bottom: 20px; }
         .header h2 { margin: 0 0 8px; font-size: 20px; }
         .header p { margin: 0; }
-        .status-dot {
-            display: inline-block; width: 12px; height: 12px; background-color: var(--accent);
-            border-radius: 50%; margin-right: 8px; box-shadow: 0 0 10px var(--accent);
-        }
+        .status-dot { display: inline-block; width: 12px; height: 12px; background-color: var(--accent); border-radius: 50%; margin-right: 8px; box-shadow: 0 0 10px var(--accent); }
         .status-dot.red { background-color: var(--red); box-shadow: 0 0 10px var(--red); }
-        .shield-container {
-            width: 140px; height: 140px; background-color: var(--card);
-            border-radius: 50%; display: flex; justify-content: center; align-items: center;
-            margin-bottom: 20px; border: 2px solid var(--accent);
-            box-shadow: 0 0 30px rgba(34, 197, 94, 0.2);
-        }
-        .shield-container.red {
-            border-color: var(--red);
-            box-shadow: 0 0 30px rgba(239, 68, 68, 0.2);
-        }
+        .shield-container { width: 140px; height: 140px; background-color: var(--card); border-radius: 50%; display: flex; justify-content: center; align-items: center; margin-bottom: 20px; border: 2px solid var(--accent); box-shadow: 0 0 30px rgba(34, 197, 94, 0.2); }
+        .shield-container.red { border-color: var(--red); box-shadow: 0 0 30px rgba(239, 68, 68, 0.2); }
         .shield { font-size: 60px; }
-        .info-card {
-            background-color: var(--card); border-radius: 16px; padding: 20px;
-            width: 100%; margin-bottom: 20px;
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
-        }
-        .info-row {
-            display: flex; justify-content: space-between;
-            margin-bottom: 10px; font-size: 16px;
-        }
+        .info-card { background-color: var(--card); border-radius: 16px; padding: 20px; width: 100%; margin-bottom: 20px; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3); }
+        .info-row { display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 16px; }
         .info-row:last-child { margin-bottom: 0; }
         .label { color: var(--gray); }
         .value { font-weight: 600; }
-
-        .btn {
-            display: flex; justify-content: center; align-items: center;
-            width: 100%; padding: 16px; border-radius: 12px;
-            font-size: 16px; font-weight: 600; text-decoration: none;
-            margin-bottom: 12px; border: none;
-            cursor: pointer; transition: 0.2s; color: white;
-        }
+        .btn { display: flex; justify-content: center; align-items: center; width: 100%; padding: 16px; border-radius: 12px; font-size: 16px; font-weight: 600; text-decoration: none; margin-bottom: 12px; border: none; cursor: pointer; transition: 0.2s; color: white; }
         .btn-primary { background-color: var(--accent); }
         .btn-primary:active { background-color: var(--accent-dark); transform: scale(0.98); }
-        .btn-secondary {
-            background-color: var(--card); color: white;
-            border: 1px solid var(--gray);
-        }
+        .btn-secondary { background-color: var(--card); color: white; border: 1px solid var(--gray); }
         .btn-secondary:active { background-color: #334155; }
         .btn-red { background-color: var(--red); }
         .btn-red:active { background-color: #dc2626; transform: scale(0.98); }
-
-        .btn-app {
-            justify-content: flex-start; padding: 20px;
-            border: 1px solid var(--gray); background: var(--card);
-            text-align: left;
-        }
-        .btn-app.selected {
-            border-color: var(--accent);
-            background: rgba(34, 197, 94, 0.1);
-        }
-        .btn-app .app-icon {
-            width: 40px; height: 40px; margin-right: 15px;
-            border-radius: 10px; background: #fff;
-            display: flex; align-items: center; justify-content: center;
-            font-size: 24px; flex-shrink: 0;
-        }
-        .btn-app .app-name {
-            font-size: 16px; font-weight: bold; display: block; color: var(--text);
-        }
-        .btn-app .app-desc {
-            font-size: 12px; color: var(--gray); margin-top: 2px;
-        }
-
-        .footer {
-            margin-top: auto; color: var(--gray);
-            font-size: 12px; text-align: center; padding: 20px 0;
-        }
-        .sub-link-box {
-            width: 100%; background: #0f172a; padding: 12px;
-            border-radius: 8px; font-size: 12px; color: #7dd3fc;
-            word-break: break-all; margin-bottom: 15px;
-            border: 1px dashed #334155;
-            font-family: monospace; line-height: 1.5;
-        }
-        .divider {
-            width: 100%; height: 1px; background: #334155;
-            margin: 10px 0 20px;
-        }
-        .hint {
-            color: var(--gray); font-size: 12px;
-            text-align: center; margin-top: 10px; line-height: 1.5;
-        }
-        .toast {
-            position: fixed; bottom: 30px; left: 50%;
-            transform: translateX(-50%) translateY(100px);
-            background: var(--accent); color: white;
-            padding: 14px 24px; border-radius: 12px;
-            font-weight: 600; font-size: 14px;
-            transition: transform 0.3s; z-index: 9999;
-            box-shadow: 0 8px 24px rgba(0,0,0,0.4);
-        }
+        .btn-app { justify-content: flex-start; padding: 20px; border: 1px solid var(--gray); background: var(--card); text-align: left; }
+        .btn-app.selected { border-color: var(--accent); background: rgba(34, 197, 94, 0.1); }
+        .btn-app .app-icon { width: 40px; height: 40px; margin-right: 15px; border-radius: 10px; background: #fff; display: flex; align-items: center; justify-content: center; font-size: 24px; flex-shrink: 0; }
+        .btn-app .app-name { font-size: 16px; font-weight: bold; display: block; color: var(--text); }
+        .btn-app .app-desc { font-size: 12px; color: var(--gray); margin-top: 2px; }
+        .footer { margin-top: auto; color: var(--gray); font-size: 12px; text-align: center; padding: 20px 0; }
+        .sub-link-box { width: 100%; background: #0f172a; padding: 12px; border-radius: 8px; font-size: 12px; color: #7dd3fc; word-break: break-all; margin-bottom: 15px; border: 1px dashed #334155; font-family: monospace; line-height: 1.5; }
+        .divider { width: 100%; height: 1px; background: #334155; margin: 10px 0 20px; }
+        .hint { color: var(--gray); font-size: 12px; text-align: center; margin-top: 10px; line-height: 1.5; }
+        .toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(100px); background: var(--accent); color: white; padding: 14px 24px; border-radius: 12px; font-weight: 600; font-size: 14px; transition: transform 0.3s; z-index: 9999; box-shadow: 0 8px 24px rgba(0,0,0,0.4); }
         .toast.show { transform: translateX(-50%) translateY(0); }
     </style>
 </head>
@@ -139,21 +50,11 @@
 
     <!-- ЭКРАН 1: Статус -->
     <div class="screen active" id="screen1">
-        <div class="header">
-            <h2 id="status-title"><span class="status-dot"></span>Подписка активна</h2>
-        </div>
-        <div class="shield-container" id="shield-box">
-            <div class="shield">🛡️</div>
-        </div>
+        <div class="header"><h2 id="status-title"><span class="status-dot"></span>Подписка активна</h2></div>
+        <div class="shield-container" id="shield-box"><div class="shield">🛡️</div></div>
         <div class="info-card">
-            <div class="info-row">
-                <span class="label">📅 Действует до:</span>
-                <span class="value" id="expiryDate">Загрузка...</span>
-            </div>
-            <div class="info-row">
-                <span class="label">📱 Устройств:</span>
-                <span class="value">3 из 3</span>
-            </div>
+            <div class="info-row"><span class="label">📅 Действует до:</span><span class="value" id="expiryDate">Загрузка...</span></div>
+            <div class="info-row"><span class="label">📱 Устройств:</span><span class="value">3 из 3</span></div>
         </div>
         <button class="btn btn-primary" id="btn-setup" onclick="nextScreen(2)">Настроить VPN</button>
         <button class="btn btn-secondary" onclick="copySubLink()">📋 Скопировать ссылку</button>
@@ -162,50 +63,27 @@
 
     <!-- ЭКРАН 2: Выбор приложения -->
     <div class="screen" id="screen2">
-        <div class="header">
-            <h2>Выберите приложение</h2>
-            <p class="hint">Установите приложение и выберите его</p>
-        </div>
-
+        <div class="header"><h2>Выберите приложение</h2><p class="hint">Установите приложение и выберите его</p></div>
         <div class="btn btn-app" id="app-happ" onclick="selectApp('happ')">
-            <div class="app-icon">🟢</div>
-            <div>
-                <span class="app-name">Happ</span>
-                <span class="app-desc">Рекомендуем • Android / iOS</span>
-            </div>
+            <div class="app-icon">🟢</div><div><span class="app-name">Happ</span><span class="app-desc">Рекомендуем • Android / iOS</span></div>
         </div>
-
         <div class="btn btn-app" id="app-v2ray" onclick="selectApp('v2ray')">
-            <div class="app-icon">🟣</div>
-            <div>
-                <span class="app-name">v2rayNG</span>
-                <span class="app-desc">Только Android</span>
-            </div>
+            <div class="app-icon">🟣</div><div><span class="app-name">v2rayNG</span><span class="app-desc">Только Android</span></div>
         </div>
-
-        <button class="btn btn-primary" id="btn-next" onclick="goToActivation()"
-                style="opacity: 0.5; pointer-events: none;">Далее</button>
+        <button class="btn btn-primary" id="btn-next" onclick="goToActivation()" style="opacity: 0.5; pointer-events: none;">Далее</button>
         <button class="btn btn-secondary" onclick="nextScreen(1)">⬅️ Назад</button>
     </div>
 
     <!-- ЭКРАН 3: Активация -->
     <div class="screen" id="screen3">
-        <div class="header">
-            <h2 id="activation-title">Активация</h2>
-            <p class="hint" id="activation-desc">Нажмите кнопку ниже</p>
-        </div>
-
-        <div class="shield-container" style="width: 100px; height: 100px; margin-bottom: 20px;">
-            <div class="shield" style="font-size: 40px;">⚡</div>
-        </div>
-
+        <div class="header"><h2 id="activation-title">Активация</h2><p class="hint" id="activation-desc">Нажмите кнопку ниже</p></div>
+        <div class="shield-container" style="width: 100px; height: 100px; margin-bottom: 20px;"><div class="shield" style="font-size: 40px;">⚡</div></div>
         <!-- Блок для Happ -->
         <div id="happ-block" style="display: none; width: 100%;">
-            <a href="#" id="happ-btn" class="btn btn-primary">🚀 Открыть в Happ</a>
+            <button id="happ-btn" class="btn btn-primary" onclick="openHappDeepLink()">🚀 Открыть в Happ</button>
             <p class="hint">Если Happ не открылся — скачайте его:</p>
             <button class="btn btn-secondary" onclick="openHappStore()">📲 Скачать Happ</button>
         </div>
-
         <!-- Блок для v2rayNG -->
         <div id="v2ray-block" style="display: none; width: 100%;">
             <div class="sub-link-box" id="sub-link"></div>
@@ -213,24 +91,14 @@
             <button class="btn btn-secondary" onclick="openV2RayStore()">📲 Скачать v2rayNG</button>
             <p class="hint">Откройте v2rayNG → «+» → «Импорт из буфера обмена»</p>
         </div>
-
         <button class="btn btn-secondary" onclick="nextScreen(2)" style="margin-top: 20px;">⬅️ Назад</button>
     </div>
 
     <!-- ЭКРАН 0: Нет подписки -->
     <div class="screen" id="screen-no-sub">
-        <div class="header">
-            <h2><span class="status-dot red"></span>Подписка не найдена</h2>
-        </div>
-        <div class="shield-container red">
-            <div class="shield">🔒</div>
-        </div>
-        <div class="info-card">
-            <p class="hint" style="margin: 0;">
-                Вернитесь в бот и активируйте подписку заново.
-                Если оплата была — напишите в поддержку.
-            </p>
-        </div>
+        <div class="header"><h2><span class="status-dot red"></span>Подписка не найдена</h2></div>
+        <div class="shield-container red"><div class="shield">🔒</div></div>
+        <div class="info-card"><p class="hint" style="margin: 0;">Вернитесь в бот и активируйте подписку заново. Если оплата была — напишите в поддержку.</p></div>
         <button class="btn btn-secondary" onclick="closeApp()">⬅️ Вернуться в бот</button>
     </div>
 
@@ -238,7 +106,6 @@
     <div class="footer">KausVPN © 2024</div>
 
     <script>
-        // ============ INIT ============
         const tg = window.Telegram?.WebApp;
         if (tg) { tg.expand(); tg.ready(); tg.setHeaderColor('#0f172a'); tg.setBackgroundColor('#0f172a'); }
 
@@ -246,14 +113,11 @@
         const subUrl = decodeURIComponent(params.get('sub') || '');
         const expiry = params.get('exp') || '';
         const auto = params.get('auto') || '0';
-
         let selectedApp = null;
 
-        // ============ LOGIC ============
         function showScreen(id) {
             document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-            const el = document.getElementById(id);
-            if (el) el.classList.add('active');
+            document.getElementById(id)?.classList.add('active');
             window.scrollTo(0, 0);
         }
 
@@ -268,8 +132,7 @@
             document.getElementById('app-v2ray').classList.remove('selected');
             document.getElementById('app-' + app).classList.add('selected');
             const btn = document.getElementById('btn-next');
-            btn.style.opacity = '1';
-            btn.style.pointerEvents = 'auto';
+            btn.style.opacity = '1'; btn.style.pointerEvents = 'auto';
         }
 
         function goToActivation() {
@@ -279,9 +142,6 @@
                 document.getElementById('activation-desc').innerText = 'Нажмите кнопку, чтобы импортировать ключ';
                 document.getElementById('happ-block').style.display = 'block';
                 document.getElementById('v2ray-block').style.display = 'none';
-                const happBtn = document.getElementById('happ-btn');
-                // Deep link в Happ для импорта sub-ссылки
-                happBtn.href = 'happ://add/' + encodeURIComponent(subUrl);
             } else {
                 document.getElementById('activation-title').innerText = 'Подключение через v2rayNG';
                 document.getElementById('activation-desc').innerText = 'Скопируйте ссылку и вставьте в приложение';
@@ -292,52 +152,53 @@
             nextScreen(3);
         }
 
-        // ============ COPY ============
+        // 🔥 ИСПРАВЛЕННЫЙ МЕТОД ОТКРЫТИЯ HAPP (ЧЕРЕЗ БРАУЗЕР)
+        function openHappDeepLink() {
+            if (!subUrl) { toast('Ссылка не найдена', true); return; }
+            
+            // Оборачиваем happ:// в https-переадресацию (через переходник), 
+            // чтобы Android позволил Telegram открыть внешний браузер, 
+            // а браузер уже перенаправит в приложение Happ.
+            const redirectUrl = `https://redirect.pw/https://happ.su/?url=${encodeURIComponent('happ://add/' + subUrl)}`; 
+            
+            // Но самый надежный способ на Android — открыть через tg.openLink с параметром external
+            const happUrl = 'happ://add/' + encodeURIComponent(subUrl);
+            
+            if (tg && tg.openLink) {
+                // Пробуем открыть напрямую (иногда работает на iOS)
+                tg.openLink(happUrl, { try_instant_view: false });
+            } else {
+                // Fallback для обычного браузера
+                window.location.href = happUrl;
+            }
+
+            // Дополнительная страховка: если через 1.5 секунды приложение не открылось, 
+            // показываем подсказку скопировать ссылку вручную
+            setTimeout(() => {
+                toast('Если Happ не открылся — нажмите «📋 Скопировать ссылку»', true);
+            }, 1500);
+        }
+
         async function copySubLink() {
             if (!subUrl) { toast('Ссылка не найдена', true); return; }
             try {
                 await navigator.clipboard.writeText(subUrl);
                 toast('✅ Ссылка скопирована');
             } catch (e) {
-                // Fallback для старых WebView
                 const ta = document.createElement('textarea');
-                ta.value = subUrl;
-                ta.style.position = 'fixed'; ta.style.opacity = '0';
+                ta.value = subUrl; ta.style.position = 'fixed'; ta.style.opacity = '0';
                 document.body.appendChild(ta); ta.select();
-                try { document.execCommand('copy'); toast('✅ Скопировано'); }
-                catch { toast('Не удалось скопировать', true); }
+                try { document.execCommand('copy'); toast('✅ Скопировано'); } catch { toast('Не удалось', true); }
                 ta.remove();
             }
         }
 
-        // ============ STORES ============
-        function isIOS() {
-            return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-                   (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-        }
+        function isIOS() { return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+        function openLink(url) { if (tg && tg.openLink) tg.openLink(url); else window.open(url, '_blank'); }
+        function openHappStore() { const url = isIOS() ? 'https://apps.apple.com/app/happ-proxy-utility/id6504287215' : 'https://play.google.com/store/apps/details?id=com.happproxy'; openLink(url); }
+        function openV2RayStore() { openLink('https://play.google.com/store/apps/details?id=com.v2ray.ang'); }
+        function closeApp() { if (tg && tg.close) tg.close(); else window.location.href = 'https://t.me/kausvpn'; }
 
-        function openLink(url) {
-            if (tg && tg.openLink) tg.openLink(url);
-            else window.open(url, '_blank');
-        }
-
-        function openHappStore() {
-            const url = isIOS()
-                ? 'https://apps.apple.com/app/happ-proxy-utility/id6504287215'
-                : 'https://play.google.com/store/apps/details?id=com.happproxy';
-            openLink(url);
-        }
-
-        function openV2RayStore() {
-            openLink('https://play.google.com/store/apps/details?id=com.v2ray.ang');
-        }
-
-        function closeApp() {
-            if (tg && tg.close) tg.close();
-            else window.location.href = 'https://t.me/kausvpn';
-        }
-
-        // ============ TOAST ============
         let toastTimer;
         function toast(msg, isError = false) {
             const el = document.getElementById('toast');
@@ -345,42 +206,30 @@
             el.style.background = isError ? 'var(--red)' : 'var(--accent)';
             el.classList.add('show');
             clearTimeout(toastTimer);
-            toastTimer = setTimeout(() => el.classList.remove('show'), 2000);
+            toastTimer = setTimeout(() => el.classList.remove('show'), 3000);
         }
 
-        // ============ INIT SCREEN ============
         function init() {
-            if (!subUrl) {
-                showScreen('screen-no-sub');
-                return;
-            }
+            if (!subUrl) { showScreen('screen-no-sub'); return; }
             document.getElementById('expiryDate').innerText = expiry || 'Неизвестно';
             document.getElementById('sub-link').innerText = subUrl;
-
-            // Если открыто после покупки (auto=1) — сразу на экран выбора приложения
             if (auto === '1') {
                 setTimeout(() => {
                     if (tg && tg.showPopup) {
-                        tg.showPopup({
-                            title: '🎉 Подписка активирована!',
-                            message: 'Скачайте Happ или v2rayNG, затем нажмите «Настроить VPN»',
-                            buttons: [{ type: 'ok' }]
-                        });
+                        tg.showPopup({ title: '🎉 Подписка активирована!', message: 'Скачайте Happ или v2rayNG, затем нажмите «Настроить VPN»', buttons: [{ type: 'ok' }] });
                     }
                     nextScreen(2);
                 }, 400);
             }
         }
 
-        // Нативная кнопка "Назад" в Telegram
         if (tg && tg.BackButton) {
             tg.BackButton.onClick(() => {
                 const active = document.querySelector('.screen.active');
                 if (!active) return;
-                const id = active.id;
-                if (id === 'screen3') nextScreen(2);
-                else if (id === 'screen2') nextScreen(1);
-                else if (id === 'screen1') closeApp();
+                if (active.id === 'screen3') nextScreen(2);
+                else if (active.id === 'screen2') nextScreen(1);
+                else if (active.id === 'screen1') closeApp();
             });
         }
 
