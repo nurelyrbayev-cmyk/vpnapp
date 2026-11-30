@@ -75,12 +75,12 @@
         <div class="header"><h2 id="activation-title">Активация</h2><p class="hint" id="activation-desc">Нажмите кнопку ниже</p></div>
         <div class="shield-container" style="width: 100px; height: 100px; margin-bottom: 20px;"><div class="shield" style="font-size: 40px;">⚡</div></div>
 
-        <!-- Блок для Happ (ДВЕ КНОПКИ) -->
+        <!-- Блок для Happ -->
         <div id="happ-block" style="display: none; width: 100%;">
             <button id="happ-btn" class="btn btn-primary" onclick="openHappDeepLink()">🚀 Активировать в Happ</button>
             <button class="btn btn-secondary" onclick="copySubLink()">📋 Скопировать вручную</button>
             <p class="hint" id="happ-hint">
-                Если Happ не открылся автоматически — нажмите «Скопировать вручную» и вставьте ссылку через «+» → «Импорт из буфера».
+                Ссылка скопируется. Открой Happ → «+» → «Импорт из буфера обмена».
             </p>
             <button class="btn btn-secondary" onclick="openHappStore()">📲 Скачать Happ</button>
         </div>
@@ -154,31 +154,27 @@
             nextScreen(3);
         }
 
-        // 🚀 ОТКРЫТИЕ HAPP ЧЕРЕЗ SUB-ССЫЛКУ (БЕЗ ОШИБОК VLESS)
+        // 🚀 ТЕПЕРЬ ТОЛЬКО ПРАВИЛЬНАЯ SUB-ССЫЛКА
         function openHappDeepLink() {
             if (!subUrl) { toast('Ссылка не найдена', true); return; }
-
-            // Happ отлично понимает Sub-ссылки, поэтому мы передаем её
-            const happUrl = 'happ://add/' + encodeURIComponent(subUrl);
-
-            // 1. Сразу копируем в буфер (страховка)
+            
             try { navigator.clipboard.writeText(subUrl).catch(() => {}); } catch (e) {}
 
-            // 2. Пытаемся открыть через невидимый iframe (обход ошибки Android)
+            const happUrl = 'happ://add/' + encodeURIComponent(subUrl);
+            
             const iframe = document.createElement('iframe');
             iframe.style.display = 'none';
             iframe.src = happUrl;
             document.body.appendChild(iframe);
             setTimeout(() => { document.body.removeChild(iframe); }, 1000);
 
-            // 3. Меняем интерфейс
             const btn = document.getElementById('happ-btn');
             btn.innerText = '✅ Ссылка в буфере';
             btn.style.background = '#334155';
             btn.disabled = true;
 
             const hint = document.getElementById('happ-hint');
-            hint.innerHTML = '<b style="color:var(--accent)">Готово!</b><br>Если Happ не открылся, открой его вручную и нажми <b>«+» -> «Импорт из буфера»</b>.';
+            hint.innerHTML = '<b style="color:var(--accent)">Готово!</b><br>Открой Happ → «+» → «Импорт из буфера обмена».';
         }
 
         async function copySubLink() {
