@@ -42,7 +42,6 @@
         .hint { color: var(--gray); font-size: 12px; text-align: center; margin-top: 10px; line-height: 1.5; }
         .toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(100px); background: var(--accent); color: white; padding: 14px 24px; border-radius: 12px; font-weight: 600; font-size: 14px; transition: transform 0.3s; z-index: 9999; box-shadow: 0 8px 24px rgba(0,0,0,0.4); }
         .toast.show { transform: translateX(-50%) translateY(0); }
-        .big-icon { font-size: 80px; margin-bottom: 20px; }
     </style>
 </head>
 <body>
@@ -111,7 +110,6 @@
     <div class="footer">KausVPN © 2024</div>
 
     <script>
-        // ============ КОНСТАНТЫ ПАНЕЛИ (для сборки vless://) ============
         const WORK_DOMAIN = 'f424a4db.pl18.h1clayd.shop';
         const WORK_PORT = '443';
         const WORK_PBK = 'BiEazj6qSN2l0mEOX43_9iHaAlGfKX9pQ8acyMazeic';
@@ -129,9 +127,8 @@
         const uuid = params.get('uuid') || '';
         let selectedApp = null;
 
-        // ============ СБОРКА vless:// С НАЗВАНИЕМ KausVPN ============
         function buildVlessLink() {
-            if (!uuid) return subUrl; // fallback на sub-ссылку
+            if (!uuid) return subUrl;
             return `vless://${uuid}@${WORK_DOMAIN}:${WORK_PORT}` +
                    `?type=tcp&security=reality&pbk=${WORK_PBK}` +
                    `&fp=chrome&sni=${WORK_DOMAIN}&sid=${WORK_SID}` +
@@ -146,7 +143,7 @@
         }
 
         function nextScreen(num) {
-            if (num === 1 && !subUrl) { showScreen('screen-no-sub'); return; }
+            if (num === 1 && !subUrl && !uuid) { showScreen('screen-no-sub'); return; }
             showScreen('screen' + num);
         }
 
@@ -171,59 +168,45 @@
                 document.getElementById('activation-desc').innerText = 'Скопируйте ссылку и вставьте в приложение';
                 document.getElementById('happ-block').style.display = 'none';
                 document.getElementById('v2ray-block').style.display = 'block';
-                document.getElementById('sub-link').innerText = subUrl;
+                document.getElementById('sub-link').innerText = subUrl || buildVlessLink();
             }
             nextScreen(3);
         }
 
-        // ============ 🚀 АВТО-АКТИВАЦИЯ В HAPP ============
+        // 🔥 БЕЗОПАСНОЕ ОТКРЫТИЕ HAPP (БЕЗ ОШИБКИ ERR_UNKNOWN_URL_SCHEME)
         function openHappDeepLink() {
             if (!subUrl && !uuid) { toast('Ссылка не найдена', true); return; }
 
-            // Собираем vless:// ссылку с #KausVPN
             const vlessLink = buildVlessLink();
-            const encodedLink = encodeURIComponent(vlessLink);
-
-            // Копируем в буфер на случай, если Happ не откроется
+            // Сразу копируем в буфер
             try { navigator.clipboard.writeText(vlessLink).catch(() => {}); } catch (e) {}
 
-            if (isIOS()) {
-                // iOS — открываем напрямую
-                window.location.href = 'happ://add/' + encodedLink;
+            // Открываем ТОЛЬКО через tg.openLink (это не вызывает ошибку!)
+            if (tg && tg.openLink) {
+                tg.openLink('happ://add/' + encodeURIComponent(vlessLink), { try_instant_view: false });
             } else {
-                // Android — через intent:// (обход блокировки Telegram)
-                const intentUrl = 'intent://add/' + encodedLink +
-                    '#Intent;scheme=happ;package=com.happproxy;' +
-                    'S.browser_fallback_url=' + encodeURIComponent('https://play.google.com/store/apps/details?id=com.happproxy') +
-                    ';end';
-
-                try {
-                    window.location.href = intentUrl;
-                } catch (e) {
-                    // Fallback: прямая схема
-                    window.location.href = 'happ://add/' + encodedLink;
-                }
+                // Для обычного браузера
+                window.open('happ://add/' + encodeURIComponent(vlessLink), '_blank');
             }
 
-            // Через 2.5 секунды — если не открылось, показать подсказку
+            // Через 2 секунды показываем подсказку
             setTimeout(() => {
                 const hint = document.getElementById('happ-hint');
                 if (hint) {
-                    hint.innerHTML = '<b style="color:var(--accent)">✅ Ссылка скопирована!</b><br>Откройте Happ → «+» → «Импорт из буфера обмена» → появится конфиг <b>KausVPN</b> → нажмите Connect.';
+                    hint.innerHTML = '<b style="color:var(--accent)">✅ Ссылка скопирована!</b><br>Если Happ не открылся сам — откройте его и нажмите «+» → «Импорт из буфера обмена».';
                 }
                 if (tg && tg.showPopup) {
                     tg.showPopup({
-                        title: '✅ Готово!',
-                        message: 'Если Happ не открылся — ссылка уже в буфере. Открой Happ → «+» → «Импорт из буфера» → KausVPN → Connect.',
+                        title: '✅ Ссылка в буфере!',
+                        message: 'Если приложение Happ не открылось автоматически, просто перейдите в него вручную и выберите «Импорт из буфера обмена».',
                         buttons: [{ type: 'ok' }]
                     });
                 }
-            }, 2500);
+            }, 2000);
         }
 
-        // ============ КОПИРОВАНИЕ ============
         async function copySubLink() {
-            const linkToCopy = (selectedApp === 'happ' && uuid) ? buildVlessLink() : subUrl;
+            const linkToCopy = (selectedApp === 'happ' && uuid) ? buildVlessLink() : (subUrl || buildVlessLink());
             if (!linkToCopy) { toast('Ссылка не найдена', true); return; }
             try {
                 await navigator.clipboard.writeText(linkToCopy);
@@ -237,7 +220,6 @@
             }
         }
 
-        // ============ ПРОЧЕЕ ============
         function isIOS() { return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
         function openLink(url) { if (tg && tg.openLink) tg.openLink(url); else window.open(url, '_blank'); }
         function openHappStore() { const url = isIOS() ? 'https://apps.apple.com/app/happ-proxy-utility/id6504287215' : 'https://play.google.com/store/apps/details?id=com.happproxy'; openLink(url); }
@@ -257,7 +239,7 @@
         function init() {
             if (!subUrl && !uuid) { showScreen('screen-no-sub'); return; }
             document.getElementById('expiryDate').innerText = expiry || 'Неизвестно';
-            document.getElementById('sub-link').innerText = subUrl;
+            document.getElementById('sub-link').innerText = subUrl || buildVlessLink();
             if (auto === '1') {
                 setTimeout(() => {
                     if (tg && tg.showPopup) {
