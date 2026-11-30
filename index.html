@@ -6,7 +6,6 @@
     <title>KausVPN</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
-        /* Стили остаются без изменений, я их не трогаю */
         :root { --bg: #0f172a; --card: #1e293b; --text: #f8fafc; --accent: #22c55e; --accent-dark: #16a34a; --gray: #64748b; --red: #ef4444; }
         * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
         body { margin: 0; padding: 20px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: var(--bg); color: var(--text); display: flex; flex-direction: column; align-items: center; min-height: 100vh; overflow-x: hidden; }
@@ -81,7 +80,8 @@
         <!-- Блок для Happ -->
         <div id="happ-block" style="display: none; width: 100%;">
             <button id="happ-btn" class="btn btn-primary" onclick="openHappDeepLink()">🚀 Открыть в Happ</button>
-            <p class="hint">Если Happ не открылся — скачайте его:</p>
+            <button class="btn btn-secondary" onclick="copySubLink()">📋 Скопировать ссылку</button>
+            <p class="hint">Если Happ не открылся — скопируйте ссылку и вставьте в Happ вручную</p>
             <button class="btn btn-secondary" onclick="openHappStore()">📲 Скачать Happ</button>
         </div>
         <!-- Блок для v2rayNG -->
@@ -152,31 +152,40 @@
             nextScreen(3);
         }
 
-        // 🔥 ИСПРАВЛЕННЫЙ МЕТОД ОТКРЫТИЯ HAPP (ЧЕРЕЗ БРАУЗЕР)
+        // 🔥 ОТКРЫТИЕ HAPP ЧЕРЕЗ INTENT (Android) + АВТО-КОПИРОВАНИЕ
         function openHappDeepLink() {
             if (!subUrl) { toast('Ссылка не найдена', true); return; }
-            
-            // Оборачиваем happ:// в https-переадресацию (через переходник), 
-            // чтобы Android позволил Telegram открыть внешний браузер, 
-            // а браузер уже перенаправит в приложение Happ.
-            const redirectUrl = `https://redirect.pw/https://happ.su/?url=${encodeURIComponent('happ://add/' + subUrl)}`; 
-            
-            // Но самый надежный способ на Android — открыть через tg.openLink с параметром external
-            const happUrl = 'happ://add/' + encodeURIComponent(subUrl);
-            
-            if (tg && tg.openLink) {
-                // Пробуем открыть напрямую (иногда работает на iOS)
-                tg.openLink(happUrl, { try_instant_view: false });
+
+            // 1. СРАЗУ КОПИРУЕМ ССЫЛКУ В БУФЕР (страховка)
+            try { navigator.clipboard.writeText(subUrl).catch(() => {}); } catch (e) {}
+
+            // 2. ПРОБУЕМ ОТКРЫТЬ ПРИЛОЖЕНИЕ
+            if (isIOS()) {
+                // iOS — прямая ссылка работает
+                window.location.href = 'happ://add/' + encodeURIComponent(subUrl);
             } else {
-                // Fallback для обычного браузера
-                window.location.href = happUrl;
+                // Android — используем intent:// (обход блокировки Telegram)
+                const intentUrl = 'intent://add/' + encodeURIComponent(subUrl) + '#Intent;scheme=happ;package=com.happproxy;end';
+                try {
+                    window.location.href = intentUrl;
+                } catch (e) {
+                    // Fallback: обычная схема
+                    window.location.href = 'happ://add/' + encodeURIComponent(subUrl);
+                }
             }
 
-            // Дополнительная страховка: если через 1.5 секунды приложение не открылось, 
-            // показываем подсказку скопировать ссылку вручную
+            // 3. ЕСЛИ НЕ ОТКРЫЛОСЬ — ПОКАЗЫВАЕМ ПОДСКАЗКУ
             setTimeout(() => {
-                toast('Если Happ не открылся — нажмите «📋 Скопировать ссылку»', true);
-            }, 1500);
+                if (tg && tg.showPopup) {
+                    tg.showPopup({
+                        title: '📋 Ссылка скопирована!',
+                        message: 'Если Happ не открылся автоматически — откройте его вручную и нажмите «Импорт из буфера обмена».',
+                        buttons: [{ type: 'ok' }]
+                    });
+                } else {
+                    toast('Ссылка в буфере. Открой Happ → «Импорт из буфера»', true);
+                }
+            }, 2000);
         }
 
         async function copySubLink() {
@@ -206,7 +215,7 @@
             el.style.background = isError ? 'var(--red)' : 'var(--accent)';
             el.classList.add('show');
             clearTimeout(toastTimer);
-            toastTimer = setTimeout(() => el.classList.remove('show'), 3000);
+            toastTimer = setTimeout(() => el.classList.remove('show'), 3500);
         }
 
         function init() {
