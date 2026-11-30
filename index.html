@@ -80,7 +80,7 @@
             <button id="happ-btn" class="btn btn-primary" onclick="openHappDeepLink()">🚀 Активировать в Happ</button>
             <button class="btn btn-secondary" onclick="copySubLink()">📋 Скопировать вручную</button>
             <p class="hint" id="happ-hint">
-                Ссылка скопируется. Открой Happ → «+» → «Импорт из буфера обмена».
+                Нажмите кнопку — откроется браузер, подтвердите переход в Happ. Конфиг добавится сам.
             </p>
             <button class="btn btn-secondary" onclick="openHappStore()">📲 Скачать Happ</button>
         </div>
@@ -154,27 +154,28 @@
             nextScreen(3);
         }
 
-        // 🚀 ТЕПЕРЬ ТОЛЬКО ПРАВИЛЬНАЯ SUB-ССЫЛКА
+        // 🚀 МАКСИМАЛЬНАЯ АВТОМАТИЗАЦИЯ (Через внешний браузер)
         function openHappDeepLink() {
             if (!subUrl) { toast('Ссылка не найдена', true); return; }
-            
-            try { navigator.clipboard.writeText(subUrl).catch(() => {}); } catch (e) {}
 
-            const happUrl = 'happ://add/' + encodeURIComponent(subUrl);
+            // Формируем ссылку на наш redirect.html
+            const redirectUrl = 'https://nurelyrbayev-cmyk.github.io/vpnapp/redirect.html?sub=' + encodeURIComponent(subUrl);
             
-            const iframe = document.createElement('iframe');
-            iframe.style.display = 'none';
-            iframe.src = happUrl;
-            document.body.appendChild(iframe);
-            setTimeout(() => { document.body.removeChild(iframe); }, 1000);
+            // Выкидываем во внешний браузер
+            if (tg && tg.openLink) {
+                tg.openLink(redirectUrl, { external: true });
+            } else {
+                window.open(redirectUrl, '_blank');
+            }
 
+            // Меняем интерфейс
             const btn = document.getElementById('happ-btn');
-            btn.innerText = '✅ Ссылка в буфере';
+            btn.innerText = '✅ Открываем Happ...';
             btn.style.background = '#334155';
             btn.disabled = true;
 
             const hint = document.getElementById('happ-hint');
-            hint.innerHTML = '<b style="color:var(--accent)">Готово!</b><br>Открой Happ → «+» → «Импорт из буфера обмена».';
+            hint.innerHTML = '<b style="color:var(--accent)">Подтвердите переход!</b><br>Если конфиг не добавился, нажмите «Скопировать вручную» и вставьте в Happ.';
         }
 
         async function copySubLink() {
