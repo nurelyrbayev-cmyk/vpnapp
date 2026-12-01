@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Добавление в Happ...</title>
+    <style>
+        body { background: #0f172a; color: #fff; font-family: sans-serif; text-align: center; padding-top: 50px; }
+        .btn { display: inline-block; padding: 15px 30px; background: #22c55e; color: white; text-decoration: none; border-radius: 10px; margin-top: 20px; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <h2>Добавляем конфиг...</h2>
+    <p style="color: #94a3b8;">Сейчас откроется приложение Happ</p>
+    <!-- Ссылка на случай, если браузер заблокирует автопереход -->
+    <a id="manual-link" class="btn" href="#">Открыть Happ вручную</a>
+
+    <script>
+        const params = new URLSearchParams(window.location.search);
+        const sub = params.get('sub');
+        
+        if (sub) {
+            // Формируем deep link для Happ
+            const happUrl = 'happ://add/' + encodeURIComponent(sub);
+            
+            // Привязываем к кнопке (если автопереход не сработает)
+            document.getElementById('manual-link').href = happUrl;
+
+            // Пытаемся открыть Happ автоматически
+            setTimeout(() => {
+                window.location.href = happUrl;
+            }, 500);
+        }
+    </script>
+</body>
+</html>
