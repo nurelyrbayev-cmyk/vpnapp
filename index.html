@@ -158,7 +158,7 @@
         function openHappDeepLink() {
             if (!subUrl) { toast('Ссылка не найдена', true); return; }
 
-            // Формируем ссылку на наш redirect.html
+            // ВАЖНО: ссылка ведет на файл redirect.html в этой же папке (vpnapp)
             const redirectUrl = 'https://nurelyrbayev-cmyk.github.io/vpnapp/redirect.html?sub=' + encodeURIComponent(subUrl);
             
             // Выкидываем во внешний браузер
